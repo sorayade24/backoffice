@@ -62,6 +62,9 @@
   .ph{display:inline-block;height:9px;width:60px;border-radius:5px;background:var(--line);vertical-align:middle;}
   .thumb{display:inline-block;width:44px;height:30px;border-radius:5px;background:var(--box);}
   .tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .toast{position:fixed;top:56px;right:24px;z-index:30;display:flex;gap:12px;align-items:flex-start;max-width:340px;background:#fff;border:1px solid var(--ink);border-left:5px solid var(--ink);border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.4;}
+  .toast-i{font-weight:700;border:1.5px solid var(--ink);border-radius:999px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none;}
+  .toast-x{background:none;border:0;font-size:18px;line-height:1;cursor:pointer;color:var(--ink);padding:0 2px;}
   .inp{min-height:40px;min-width:170px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 12px;display:inline-flex;align-items:center;color:var(--muted);}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
   .kpi{background:var(--box);border-radius:8px;padding:12px;}
@@ -109,12 +112,14 @@
 <script>
 (function(){
   var INIT = {route:'alojamientos', aTab:'resumen', rTab:'resumen', res:1, aloj:1, filtro:false, calFiltro:false,
-              est:{1:'porAprobar',2:'enCurso',3:'confirmada'}, hosp:{1:false,2:false,3:true}, pag:{1:'Pendiente',2:'Pendiente',3:'Pagado'}, omit:{1:false,2:false,3:false}, msg:'', confirm:null};
+              est:{1:'porAprobar',2:'enCurso',3:'confirmada'}, hosp:{1:false,2:false,3:true}, pag:{1:'Pendiente',2:'Pendiente',3:'Pagado'}, omit:{1:false,2:false,3:false}, hsal:{1:[10,0,11,0],2:[10,0,11,0],3:[10,0,11,0]}, hd:null, hpop:false, hlog:{}, msg:'', confirm:null};
   var s = JSON.parse(JSON.stringify(INIT));
   var RES = [
     {id:1,aloj:1, ent:'14/12/2026', sal:'18/12/2026', noches:4, precio:95, limp:40, serv:20, tax:44, imp:484, tit:'Laura Gómez', mail:'laura.gomez@example.com', tel:'+34 600 111 222', otro:'Pablo Gómez', canal:'Web directa', creada:'01/12/2026 · 18:42', t2:'01/12/2026 · 18:43', t3:'02/12/2026 · 09:45', nota:'Llegaremos sobre las 19:00. ¿Sería posible disponer de una cuna?'},
     {id:2,aloj:1, ent:'01/12/2026', sal:'05/12/2026', noches:4, precio:95, limp:40, serv:0, tax:42, imp:462, tit:'Daniel Ruiz', mail:'daniel.ruiz@example.com', tel:'+34 600 333 444', otro:'Elena Ruiz', canal:'Booking.com', creada:'10/11/2026 · 12:05', t2:'10/11/2026 · 12:06', t3:'28/11/2026 · 17:20', nota:'Viajamos con una mascota pequeña.'},
     {id:3,aloj:2, ent:'20/12/2026', sal:'23/12/2026', noches:3, precio:140, limp:60, serv:30, tax:51, imp:561, tit:'Sofía Martín', mail:'sofia.martin@example.com', tel:'+34 600 555 666', otro:'Hugo Martín', canal:'Airbnb', creada:'22/11/2026 · 21:14', t2:'22/11/2026 · 21:15', t3:'25/11/2026 · 10:02', nota:'Sin observaciones.'}];
+  function p2(n){ return (n<10?'0':'')+n; }
+  function hfmt(v){ return p2(v[0])+':'+p2(v[1])+' / '+p2(v[2])+':'+p2(v[3]); }
   function eur(n){ return n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €'; }
   var E1 = {porAprobar:'Por aprobar', confirmada:'Confirmada', enCurso:'En curso', cancelada:'Cancelada'};
 
@@ -242,7 +247,7 @@
         var L2 = c.e2==='Pendiente' ? 'El importe de la reserva está pendiente de pago.' : 'El importe de la reserva está pagado.';
         var L3 = c.omit ? 'El registro de los huéspedes se gestiona fuera de Rentsody.' : (c.hosp ? 'Los datos de los huéspedes se han enviado al registro.' : 'Faltan datos de los huéspedes para el registro.');
         h2 += card('Estados', '<div class="grid3">'+[['Reserva',c.e1,L1],['Pagos',c.e2,L2],['Hospederías',c.e3,L3]].map(function(x){ return '<div class="f"><b>'+x[0]+'</b><span><span class="chip">'+x[1]+'</span></span><span>'+x[2]+'</span></div>'; }).join('')+'</div>');
-        h2 += card('Datos de la reserva', fields([['Alojamiento', b('lnk','aloj:'+c.alojId,c.aloj)],['Entrada',c.d.ent],['Salida',c.d.sal],['Noches',''+c.d.noches],['Ocupación','2 huéspedes'],['Hora de entrada','16:00'],['Hora de salida','11:00'],['Canal',c.d.canal],['Creada',c.d.creada.split(' ·')[0]]]));
+        h2 += card('Datos de la reserva', fields([['Alojamiento', b('lnk','aloj:'+c.alojId,c.aloj)],['Entrada',c.d.ent],['Salida',c.d.sal],['Noches',''+c.d.noches],['Ocupación','2 huéspedes'],['Hora de entrada','17:00 / 20:00'],['Hora de salida',hfmt(s.hsal[c.id])],['Canal',c.d.canal],['Creada',c.d.creada.split(' ·')[0]]]));
         h2 += '<div class="grid2">' +
           card('Titular y huéspedes', fields([['Titular de la reserva',c.d.tit],['Contacto del titular',c.d.mail+'<br>'+c.d.tel],['Huéspedes','2']])) +
           card('Información económica', fields([['Importe total',eur(c.d.imp)],['Pagado',eur(c.pagado)],['Pendiente',eur(c.pendiente)],['Devoluciones',eur(0)]])) + '</div>';
@@ -251,7 +256,9 @@
         if(c.viva) cr.push('Reserva confirmada');
         if(c.viva && c.hosp) cr.push('Datos de huéspedes enviados');
         if(c.cerrada) cr.push('Reserva cancelada');
-        h2 += card('Cronología', cr.map(function(t,i){ return '<div class="row"><span>'+t+'</span><span class="note">'+([c.d.creada,c.d.t2,c.d.t3][i] || c.d.t3)+'</span></div>'; }).join(''));
+        var crh = cr.map(function(t,i){ return '<div class="row"><span>'+t+'</span><span class="note">'+([c.d.creada,c.d.t2,c.d.t3][i] || c.d.t3)+'</span></div>'; }).join('');
+        (s.hlog[c.id] || []).forEach(function(x){ crh += '<div class="row"><span>Hora de salida modificada: de '+x[0]+' a '+x[1]+'</span><span class="note">14/12/2026 · 11:00</span></div>'; });
+        h2 += card('Cronología', crh);
         h2 += card('Observaciones y solicitudes especiales', '<div class="box">'+c.d.nota+'</div>');
       }
       if(s.rTab==='huespedes'){
@@ -272,7 +279,13 @@
       if(s.rTab==='gestion'){
         h2 += '<div class="note">Decisiones y excepciones de esta estancia. Las acciones dependen del estado, del origen y de los permisos.</div>';
         h2 += card('Estado de la reserva', '<div class="row"><span><strong>Estado:</strong> '+c.e1+'</span><span class="wrap">'+(c.est==='porAprobar' ? b('btn solid','confirmar','Confirmar reserva')+b('btn','ask:rechazar','Rechazar reserva') : '')+(c.viva ? (c.ota ? '<button class="btn" disabled>Cancelar reserva</button>' : b('btn','ask:cancelar','Cancelar reserva')) : '')+'</span></div>' + ((c.viva && c.ota) ? '<div class="box">Esta reserva proviene de un canal externo ('+c.d.canal+'). No se puede anular desde Rentsody: debe gestionarse directamente en su plataforma.</div>' : ''));
-        h2 += card('Hora de salida', fields([['Hora de salida','11:00']])+'<div class="wrap"><button class="btn" disabled>Modificar hora de salida</button></div><div class="note">Se aplica solo a esta estancia y queda registrada en la reserva.</div>', 'sin desarrollar');
+        var hv = s.hd || s.hsal[c.id], hch = !!s.hd && hfmt(s.hd)!==hfmt(s.hsal[c.id]);
+        var stp = function(i){ return '<span class="col" style="gap:2px;align-items:center"><button class="btn" style="min-height:28px;padding:0 10px;border:0" data-a="hstep:'+i+':1" aria-label="Subir">˄</button><strong>'+p2(hv[i])+'</strong><button class="btn" style="min-height:28px;padding:0 10px;border:0" data-a="hstep:'+i+':-1" aria-label="Bajar">˅</button></span>'; };
+        var pop = s.hpop ? '<div class="box" style="display:inline-flex;align-self:flex-start;gap:18px;background:#fff;border:1px solid var(--line)">'+[['Desde',0],['Hasta',2]].map(function(x){ return '<span class="col" style="gap:6px;align-items:center"><span class="note">'+x[0]+'</span><span class="wrap" style="gap:4px;align-items:center">'+stp(x[1])+'<strong>:</strong>'+stp(x[1]+1)+'</span></span>'; }).join('<span style="border-left:1px solid var(--line)"></span>')+'</div>' : '';
+        h2 += card('Hora de salida', (c.cerrada
+          ? fields([['Hora de salida',hfmt(s.hsal[c.id])]])
+          : '<div class="wrap" style="align-items:flex-end"><span class="f" style="min-width:0"><b>Check-out</b><button class="inp" id="hsal" style="color:var(--ink);font:inherit;cursor:pointer" data-a="hpop" aria-expanded="'+(s.hpop?'true':'false')+'">'+hfmt(hv)+'</button></span><button class="btn solid" id="hsalSave" data-a="guardarHsal"'+(hch?'':' disabled')+'>Guardar</button></div>' + pop) +
+          '<div class="note">Se aplica solo a esta estancia y queda registrada en la reserva. El cambio afecta a las tareas y a los códigos de acceso de la estancia.</div>');
       }
       return h2;
     }
@@ -309,13 +322,15 @@
   function render(){
     document.getElementById('nav').innerHTML = nav();
     var fb = s.msg ? '<div class="ok" role="status"><span>✓ '+s.msg+'</span>'+b('lnk','dismiss','Cerrar')+'</div>' : '';
-    document.getElementById('main').innerHTML = fb + view();
+    var toast = s.toast ? '<div class="toast" role="status"><span class="toast-i" aria-hidden="true">✓</span><span class="col" style="gap:4px"><strong>Guardar cambios</strong><span>Tus cambios se han guardado correctamente</span></span><button class="toast-x" data-a="dismiss" aria-label="Cerrar">×</button></div>' : '';
+    document.getElementById('main').innerHTML = fb + toast + view();
     document.getElementById('modal').innerHTML = s.confirm ? dialog() : '';
     if(s.confirm){ var f = document.querySelector('.dlg button'); if(f) f.focus(); }
   }
   function act(a){
     var p = a.split(':'), k = p[0], v = p[1], stay = false;
-    s.msg = '';
+    s.msg = ''; s.toast = false;
+    if(k!=='hpop' && k!=='hstep' && k!=='guardarHsal'){ s.hd = null; s.hpop = false; }
     if(k==='reset'){ s = JSON.parse(JSON.stringify(INIT)); }
     else if(k==='dismiss'){ stay = true; }
     else if(k==='ask'){ s.confirm = v; stay = true; }
@@ -335,6 +350,9 @@
     else if(k==='quitarFiltro'){ s.filtro=false; s.msg='Filtro quitado. Se muestran todas las reservas.'; }
     else if(k==='calFiltro'){ s.route='calendario'; s.calFiltro=true; }
     else if(k==='calFiltroRes'){ s.aloj = RES[s.res-1].aloj; s.route='calendario'; s.calFiltro=true; }
+    else if(k==='hpop'){ s.hpop = !s.hpop; if(!s.hd) s.hd = s.hsal[s.res].slice(); }
+    else if(k==='hstep'){ var ix = +p[1], dl = +p[2]; s.hd = (s.hd || s.hsal[s.res]).slice(); s.hd[ix] = ix%2 ? (s.hd[ix] + dl*15 + 60) % 60 : (s.hd[ix] + dl + 24) % 24; }
+    else if(k==='guardarHsal'){ if(s.hd && hfmt(s.hd)!==hfmt(s.hsal[s.res])){ (s.hlog[s.res] = s.hlog[s.res] || []).push([hfmt(s.hsal[s.res]), hfmt(s.hd)]); s.hsal[s.res] = s.hd.slice(); s.toast = true; } s.hd = null; s.hpop = false; }
     else if(k==='confirmar'){ s.est[s.res]='confirmada'; s.rTab='resumen'; s.msg='Reserva confirmada.'; }
     else if(k==='enviarHosp'){ s.hosp[s.res]=true; s.route='reserva'; s.rTab='resumen'; s.msg='Datos de huéspedes enviados.'; }
     else { return; }
